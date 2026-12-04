@@ -694,23 +694,24 @@ export class Overlay extends ComputedOverlayBase {
             composed: true,
         });
 
-        // Add an event listener to the related target to handle the custom event.
-        event.relatedTarget.addEventListener(
-            relationEvent.type,
-            (event: Event) => {
-                // Check if the newly focused element is within the overlay or its children
-                const path = event.composedPath();
-                const isWithinOverlay = path.some((el) => el === this);
+        const onRelationQuery = (event: Event): void => {
+            // Check if the newly focused element is within the overlay or its children
+            const path = event.composedPath();
+            const isWithinOverlay = path.some((el) => el === this);
 
-                // Only close if focus moves outside the overlay and its children
-                if (!isWithinOverlay) {
-                    this.open = false;
-                }
+            // Only close if focus moves outside the overlay and its children
+            if (!isWithinOverlay) {
+                this.open = false;
             }
-        );
+        };
 
-        // Dispatch the custom event to the related target.
+        // Listen only for the synchronous dispatch so the related target does not retain this overlay.
+        event.relatedTarget.addEventListener(relationEvent.type, onRelationQuery);
         event.relatedTarget.dispatchEvent(relationEvent);
+        event.relatedTarget.removeEventListener(
+            relationEvent.type,
+            onRelationQuery
+        );
     };
 
     private closeOnCancelEvent = (): void => {
